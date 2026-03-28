@@ -37,3 +37,181 @@ enum ProxyProtocol {
   HTTPS
   SOCKS5
 }
+
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  role          UserRole @default(CUSTOMER)
+
+  parentUserId  String?  
+  parentUser    User?    @relation("SubUsers", fields: [parentUserId], references: [id])
+  subUsers      User[]   @relation("SubUsers")
+
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  apiTokens     ApiToken[]
+  wallet        Wallet?
+  subscriptions Subscription[]
+  proxySessions ProxySession[]
+  usageLogs     UsageLog[]
+
+  @@index([role])
+}
+
+model ApiToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+
+model Country {
+  id        String  @id @default(uuid())
+  code      String  @unique // US, DE, FR
+  name      String
+
+  ipPools   IpPool[]
+  plans     ProxyPlan[]
+}
+
+model ProxyPlan {
+  id             String    @id @default(uuid())
+  name           String
+  proxyType      ProxyType
+
+  countryId      String
+  country        Country   @relation(fields: [countryId], references: [id])
+
+  bandwidthLimit Float?    // GB, null = unlimited
+  pricePerGB     Float?    // for usage-based
+  monthlyPrice   Float?    // for subscription
+
+  maxSessions    Int?
+  rotationSeconds Int?
+
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+
+  subscriptions  Subscription[]
+
+  @@index([proxyType])
+}
+
+
+model Subscription {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+
+  planId     String
+  plan       ProxyPlan @relation(fields: [planId], references: [id])
+
+  startsAt   DateTime  @default(now())
+  expiresAt DateTime?
+
+  isActive   Boolean   @default(true)
+
+  createdAt DateTime   @default(now())
+
+  @@index([userId])
+  @@index([planId])
+}
+
+
+model IpPool {
+  id          String    @id @default(uuid())
+  proxyType   ProxyType
+  countryId   String
+  country     Country   @relation(fields: [countryId], references: [id])
+
+  name        String
+  isActive    Boolean   @default(true)
+
+  ips         IpAddress[]
+
+  @@index([proxyType])
+}
+
+model IpAddress {
+  id        String   @id @default(uuid())
+  ip        String
+  port      Int
+  protocol  ProxyProtocol
+
+  poolId    String
+  pool      IpPool   @relation(fields: [poolId], references: [id])
+  proxySessions ProxySession[]
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([ip, port])
+}
+
+model ProxySession {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  ipAddressId String
+  ipAddress   IpAddress @relation(fields: [ipAddressId], references: [id])
+
+  sessionKey  String
+  expiresAt   DateTime
+
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([sessionKey])
+}
+
+model UsageLog {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  bytesUsed   BigInt
+  requestCount Int
+
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+
+  balance   Float    @default(0)
+
+  transactions WalletTransaction[]
+}
+
+model WalletTransaction {
+  id        String   @id @default(uuid())
+  walletId  String
+  wallet    Wallet   @relation(fields: [walletId], references: [id])
+
+  amount    Float
+  type      WalletTransactionType
+  note      String?
+
+  createdAt DateTime @default(now())
+
+  @@index([walletId])
+}
+
