@@ -1,5 +1,6 @@
 import express from 'express';
-import healthRoutes from './routes/health.routes.js';
+import healthRoutes from './routes/health.routes';
+
 
 const app = express();
 
@@ -14,5 +15,7 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
     error: 'Internal server error'
   });
 });
+
+
 
 export default app;
