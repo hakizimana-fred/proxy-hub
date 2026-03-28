@@ -11,3 +11,29 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+
+
+
+enum UserRole {
+  ADMIN
+  RESELLER
+  CUSTOMER
+}
+
+enum ProxyType {
+  DATACENTER
+  RESIDENTIAL
+  ISP
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum ProxyProtocol {
+  HTTP
+  HTTPS
+  SOCKS5
+}
